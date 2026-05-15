@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./src/vscode/out",
+    "rootDir": "./src/vscode",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "declaration": false,
+    "types": ["node"]
+  },
+  "include": ["src/vscode/**/*"]
+}

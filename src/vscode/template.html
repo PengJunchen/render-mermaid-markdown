@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Markdown Mermaid Preview</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    function debugLog(message, data) {
+      const debugDiv = document.getElementById('debug-info');
+      if (debugDiv) {
+        const entry = document.createElement('div');
+        entry.style.margin = '8px 0';
+        entry.style.padding = '8px';
+        entry.style.backgroundColor = '#f0f0f0';
+        entry.style.borderRadius = '4px';
+        entry.style.fontFamily = 'monospace';
+        entry.style.fontSize = '12px';
+        entry.innerHTML = '<strong>' + message + '</strong>' + (data ? '<br><pre>' + JSON.stringify(data, null, 2) + '</pre>' : '');
+        debugDiv.appendChild(entry);
+      }
+      console.log(message, data);
+    }
+
+    function markdownToHtml(text) {
+      debugLog('markdownToHtml 开始处理', { textLength: text.length });
+      let mermaidBlocks = [];
+      let mermaidPlaceholders = [];
+      
+      text = text.replace(/```mermaid\s*\n([\s\S]*?)```/gi, function(match, code) {
+        const id = 'mermaid-block-' + mermaidBlocks.length;
+        mermaidBlocks.push({ id, code: code.trim() });
+        const placeholder = '___MERMAID_PLACEHOLDER_' + mermaidBlocks.length + '___';
+        mermaidPlaceholders.push({ placeholder, id });
+        debugLog('找到 mermaid 块', { id, codeLength: code.length, code: code.trim(), placeholder });
+        return placeholder;
+      });
+      
+      debugLog('mermaidBlocks 数量', mermaidBlocks.length);
+      
+      text = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      
+      text = text.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+      text = text.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+      text = text.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+      
+      text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      text = text.replace(/\*(.*?)\*/g, '<em>$1</em>');
+      
+      text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+      
+      text = text.replace(/```(\w*)\s*\n([\s\S]*?)```/g, function(match, lang, code) {
+        return '<pre><code>' + code.trim() + '</code></pre>';
+      });
+      
+      text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+      
+      text = text.replace(/^(\d+)\. (.*$)/gim, '<li>$2</li>');
+      text = text.replace(/^\* (.*$)/gim, '<li>$1</li>');
+      text = text.replace(/(<li>[\s\S]*?<\/li>)+/g, '<ul>$&</ul>');
+      
+      text = text.replace(/^> (.*$)/gim, '<blockquote>$1</blockquote>');
+      
+      text = text.replace(/\n/g, '<br>');
+      
+      mermaidPlaceholders.forEach(function(item) {
+        const html = '<div class="mermaid-container" id="' + item.id + '"><div style="color: #6c757d; font-style: italic;">Loading diagram...</div></div>';
+        text = text.replace(item.placeholder, html);
+        debugLog('替换占位符为 HTML', { placeholder: item.placeholder, id: item.id });
+      });
+      
+      debugLog('markdownToHtml 处理完成', { htmlLength: text.length });
+      return { html: text, mermaidBlocks };
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        debugLog('DOMContentLoaded 触发', { mermaidAvailable: typeof mermaid !== 'undefined' });
+        
+        const content = __MARKDOWN_CONTENT__;
+        debugLog('获取到 markdown 内容', { length: content.length });
+        
+        const result = markdownToHtml(content);
+        document.getElementById('content').innerHTML = result.html;
+        debugLog('HTML 已插入到 content 元素');
+        
+        if (result.mermaidBlocks.length === 0) {
+          debugLog('没有 mermaid 块需要渲染');
+          return;
+        }
+        
+        debugLog('开始初始化 mermaid', { mermaidVersion: mermaid?.version });
+        
+        mermaid.initialize({ 
+          startOnLoad: false,
+          theme: 'default',
+          securityLevel: 'loose'
+        });
+        debugLog('mermaid.initialize 完成');
+        
+        for (let i = 0; i < result.mermaidBlocks.length; i++) {
+          const block = result.mermaidBlocks[i];
+          const container = document.getElementById(block.id);
+          debugLog('处理 mermaid 块', { index: i, id: block.id, containerFound: !!container });
+          
+          if (container) {
+            try {
+              container.innerHTML = '';
+              const { svg } = await mermaid.render('mermaid-svg-' + i, block.code);
+              container.innerHTML = svg;
+              debugLog('mermaid 渲染成功', { index: i, id: block.id });
+            } catch (renderError) {
+              debugLog('mermaid 渲染失败', { index: i, id: block.id, error: renderError.message, stack: renderError.stack });
+              container.innerHTML = '<div style="color: red; padding: 10px; border: 1px solid red;">Mermaid 渲染错误: ' + renderError.message + '</div>';
+            }
+          }
+        }
+        
+        debugLog('所有 mermaid 块处理完成');
+        
+      } catch (error) {
+        debugLog('致命错误', { message: error.message, stack: error.stack });
+        document.getElementById('content').innerHTML = '<div style="color: red; padding: 20px;">Error: ' + error.message + '</div>';
+        console.error('Markdown rendering error:', error);
+      }
+    });
+  </script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      padding: 20px;
+      max-width: 800px;
+      margin: 0 auto;
+      background-color: #ffffff;
+      color: #24292f;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      border-bottom: 1px solid #d0d7de;
+      padding-bottom: 0.3em;
+      margin-top: 24px;
+      margin-bottom: 16px;
+      font-weight: 600;
+      color: #1f2937;
+    }
+    h1 { font-size: 2em; }
+    h2 { font-size: 1.5em; }
+    h3 { font-size: 1.25em; }
+    h4 { font-size: 1em; }
+    pre {
+      background-color: #f6f8fa;
+      border-radius: 6px;
+      padding: 16px;
+      overflow: auto;
+      font-size: 85%;
+      line-height: 1.45;
+      border: 1px solid #d0d7de;
+    }
+    code {
+      background-color: rgba(175, 184, 193, 0.2);
+      border-radius: 6px;
+      padding: 0.2em 0.4em;
+      font-size: 85%;
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      color: #cf222e;
+    }
+    pre code {
+      background-color: transparent;
+      padding: 0;
+      color: #24292f;
+    }
+    blockquote {
+      padding: 16px;
+      color: #57606a;
+      border-left: 0.25em solid #d0d7de;
+      margin: 0;
+      background-color: #f6f8fa;
+      border-radius: 6px;
+    }
+    table {
+      border-spacing: 0;
+      border-collapse: collapse;
+      width: 100%;
+      margin-bottom: 16px;
+    }
+    table th, table td {
+      padding: 6px 13px;
+      border: 1px solid #d0d7de;
+    }
+    table th {
+      background-color: #f6f8fa;
+      font-weight: 600;
+    }
+    table tr:nth-child(2n) {
+      background-color: #f6f8fa;
+    }
+    img {
+      max-width: 100%;
+      border-spacing: content-box;
+    }
+    a {
+      color: #0969da;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    ul, ol {
+      padding-left: 2em;
+      margin-top: 0;
+      margin-bottom: 16px;
+    }
+    li {
+      margin-top: 0.25em;
+    }
+    p {
+      margin-top: 0;
+      margin-bottom: 16px;
+    }
+    strong {
+      font-weight: 600;
+      color: #1f2937;
+    }
+    em {
+      font-style: italic;
+    }
+    .mermaid-container {
+      margin: 16px 0;
+      text-align: center;
+    }
+    .mermaid {
+      background: #ffffff;
+      padding: 16px;
+      border-radius: 6px;
+    }
+    #debug-info {
+      margin-top: 30px;
+      padding: 15px;
+      border: 2px solid #007acc;
+      border-radius: 8px;
+      background-color: #f8f9fa;
+    }
+    #debug-info h4 {
+      margin-top: 0;
+      color: #007acc;
+      border-bottom: 1px solid #007acc;
+      padding-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div id="content">Loading...</div>
+  <div id="debug-info">
+    <h4>调试信息</h4>
+  </div>
+</body>
+</html>

@@ -1,0 +1,56 @@
+{
+  "name": "render-mermaid-markdown",
+  "displayName": "Render Mermaid Markdown",
+  "description": "Preview markdown files with mermaid flowchart support",
+  "version": "1.0.2",
+  "icon": "icon.png",
+  "publisher": "PJCMICE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PengJunchen/render-mermaid-markdown"
+  },
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:render-mermaid-markdown.preview"
+  ],
+  "main": "./out/extension.js",
+  "files": [
+    "out/**/*",
+    "template.html",
+    "package.json",
+    "README.md",
+    "LICENSE",
+    "icon.png"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "render-mermaid-markdown.preview",
+        "title": "Preview Markdown with Mermaid",
+        "category": "Render Mermaid Markdown"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "render-mermaid-markdown.preview",
+          "when": "resourceExtname == .md",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "render-mermaid-markdown.preview",
+          "when": "resourceExtname == .md",
+          "group": "navigation"
+        }
+      ]
+    }
+  }
+}

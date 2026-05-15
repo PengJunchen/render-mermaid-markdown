@@ -1,0 +1,10 @@
+node_modules/
+src/
+.git/
+.vscode/
+*.log
+*.md
+!README.md
+!LICENSE
+.vsix/
+dist/vscode/
