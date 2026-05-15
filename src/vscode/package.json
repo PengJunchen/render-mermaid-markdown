@@ -1,8 +1,8 @@
 {
-  "name": "render-mermaid-markdown",
-  "displayName": "Render Mermaid Markdown",
+  "name": "render-mermaid-markdown-view",
+  "displayName": "Render Mermaid Markdown View",
   "description": "Preview markdown files with mermaid flowchart support",
-  "version": "1.0.2",
+  "version": "1.0.1",
   "icon": "icon.png",
   "publisher": "PJCMICE",
   "repository": {

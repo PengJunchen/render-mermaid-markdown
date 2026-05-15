@@ -88,3 +88,8 @@ MIT
 ## Repository
 
 [GitHub](https://github.com/PengJunchen/render-mermaid-markdown)
+
+## Download
+
+- [VSCode Marketplace](https://marketplace.visualstudio.com/items?itemName=PJCMICE.render-mermaid-markdown-view)
+- [npm Package](https://www.npmjs.com/package/render-mermaid-markdown)

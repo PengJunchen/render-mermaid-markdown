@@ -79,3 +79,8 @@ Contributions are welcome! Please feel free to submit issues and pull requests.
 ## Repository
 
 [GitHub](https://github.com/PengJunchen/render-mermaid-markdown)
+
+## Links
+
+- [npm Package](https://www.npmjs.com/package/render-mermaid-markdown)
+- [VSCode Extension](https://marketplace.visualstudio.com/items?itemName=PJCMICE.render-mermaid-markdown-view)
