@@ -67,11 +67,6 @@ mmv serve "README.md" --port 8080 --no-open
 
 MIT
 
-## Additional Resources
-
-- [README_VS.md](README_VS.md) - VSCode Extension documentation
-- [DEVELOPMENT.md](DEVELOPMENT.md) - Development and publishing guide
-
 ## Contributing
 
 Contributions are welcome! Please feel free to submit issues and pull requests.
