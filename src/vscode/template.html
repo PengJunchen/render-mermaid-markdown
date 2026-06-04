@@ -94,7 +94,11 @@
         mermaid.initialize({ 
           startOnLoad: false,
           theme: 'default',
-          securityLevel: 'loose'
+          securityLevel: 'loose',
+          mindmap: {
+            useMaxWidth: true,
+            padding: 15
+          }
         });
         debugLog('mermaid.initialize 完成');
         

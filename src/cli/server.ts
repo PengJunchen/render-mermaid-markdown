@@ -5,10 +5,14 @@ import path from 'path';
 import open from 'open';
 
 const renderer = new Renderer();
+const mermaidBlocks: { id: string; code: string }[] = [];
+
 renderer.code = function(code: string, infostring?: string) {
   const lang = infostring?.split(' ')[0];
   if (lang && lang.toLowerCase() === 'mermaid') {
-    return `<pre class="mermaid">${code}</pre>`;
+    const id = 'mermaid-' + mermaidBlocks.length;
+    mermaidBlocks.push({ id, code: code.trim() });
+    return `<div id="${id}" class="mermaid-container">Loading diagram...</div>`;
   }
   return `<pre><code>${code}</code></pre>`;
 };
@@ -47,7 +51,13 @@ export async function serveMarkdown(filePath: string, port: number = 3000, openB
 }
 
 function renderMarkdown(content: string): string {
+  // 重置 mermaid 块数组
+  mermaidBlocks.length = 0;
+  
   const htmlContent = marked(content);
+  
+  // 将 mermaid 块转换为 JSON 字符串，用于前端渲染
+  const mermaidData = JSON.stringify(mermaidBlocks);
   
   return `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -57,27 +67,58 @@ function renderMarkdown(content: string): string {
   <title>Markdown Mermaid Viewer</title>
   <script type="module">
     import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
-    mermaid.initialize({ 
-      startOnLoad: true,
-      theme: 'neutral',
-      themeVariables: {
-        backgroundColor: '#ffffff',
-        primaryColor: '#333333',
-        primaryTextColor: '#333333',
-        secondaryColor: '#666666',
-        secondaryTextColor: '#666666',
-        tertiaryColor: '#999999',
-        tertiaryTextColor: '#999999',
-        edgeColor: '#666666',
-        nodeBorder: '#cccccc',
-        mainBkg: '#ffffff',
-        textBkg: '#ffffff',
-        cardBorderColor: '#cccccc',
-        titleColor: '#333333',
-        noteBkgColor: '#f8f9fa',
-        noteTextColor: '#333333',
-        noteBorderColor: '#cccccc',
-        lineColor: '#666666'
+    const mermaidBlocks = ${mermaidData};
+    
+    document.addEventListener('DOMContentLoaded', async () => {
+      mermaid.initialize({ 
+        startOnLoad: false,
+        theme: 'neutral',
+        securityLevel: 'loose',
+        mindmap: {
+          useMaxWidth: true,
+          padding: 15
+        },
+        themeVariables: {
+          backgroundColor: '#ffffff',
+          primaryColor: '#333333',
+          primaryTextColor: '#333333',
+          secondaryColor: '#666666',
+          secondaryTextColor: '#666666',
+          tertiaryColor: '#999999',
+          tertiaryTextColor: '#999999',
+          edgeColor: '#666666',
+          nodeBorder: '#cccccc',
+          mainBkg: '#ffffff',
+          textBkg: '#ffffff',
+          cardBorderColor: '#cccccc',
+          titleColor: '#333333',
+          noteBkgColor: '#f8f9fa',
+          noteTextColor: '#333333',
+          noteBorderColor: '#cccccc',
+          lineColor: '#666666'
+        }
+      });
+      
+      for (let i = 0; i < mermaidBlocks.length; i++) {
+        const block = mermaidBlocks[i];
+        const container = document.getElementById(block.id);
+        if (container) {
+          try {
+            const { svg } = await mermaid.render('mermaid-svg-' + i, block.code);
+            container.innerHTML = svg;
+          } catch (error) {
+            console.error('Mermaid 渲染失败:', error);
+            let errMsg = 'Unknown error';
+            if (error) {
+              if (typeof error === 'object' && 'message' in error) {
+                errMsg = error.message;
+              } else {
+                errMsg = '' + error;
+              }
+            }
+            container.innerHTML = '<div style="color: red; padding: 10px; border: 1px solid red; background: #fff;">Mermaid 渲染错误: ' + errMsg + '</div>';
+          }
+        }
       }
     });
   </script>
@@ -152,7 +193,7 @@ function renderMarkdown(content: string): string {
     a:hover { text-decoration: underline; }
     ul, ol { padding-left: 24px; }
     li { margin: 8px 0; }
-    .mermaid { 
+    .mermaid-container { 
       max-width: 100%; 
       margin: 20px 0;
       display: flex;
@@ -162,7 +203,7 @@ function renderMarkdown(content: string): string {
       border-radius: 8px;
       border: 1px solid #e0e0e0;
     }
-    .mermaid svg { max-width: 100%; height: auto; background-color: #ffffff; }
+    .mermaid-container svg { max-width: 100%; height: auto; background-color: #ffffff; }
   </style>
 </head>
 <body>
